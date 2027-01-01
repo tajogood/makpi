@@ -16,11 +16,23 @@ function bars(box,arr,label,unit){
  show(idx)
 }
 function selectWord(i){
- let [k,v,m]=d.words[i]
+ let [k,v,m,list]=d.words[i]
+ let top=list[0][1],leaders=list.filter(r=>r[1]===top).map(r=>d.people[r[0]].name)
+ let winner=leaders[0]+(leaders.length>1?' 외 '+(leaders.length-1)+'명':'')
  document.querySelectorAll('.rank').forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
  $('#focus').textContent=k+' · '+num(v)+'회'
- $('#detail').innerHTML=`<div class="row"><b>${k}</b><strong>${num(v)}회</strong></div><div id="trend"></div><small>${Object.keys(data).map(y=>{let n=data[y].words.find(w=>w[0]===k);return y.slice(2)+'년 '+(n?num(n[1]):'—')}).join(' · ')}</small>`
+ $('#champ').innerHTML=`<span>★ ${k}왕　${winner} · ${num(top)}회</span><span>전체 순위 ›</span>`
+ $('#wordRanks').innerHTML=`<div class="row"><h2>${year}년 단어별 순위</h2><button onclick="this.closest('dialog').close()">닫기 ✕</button></div>
+ <select aria-label="순위를 볼 단어" onchange="selectWord(+this.value);document.querySelector('#wordRanks select').focus()">${d.words.map(([t,n],j)=>'<option value="'+j+'" '+(i===j?'selected':'')+'>'+t+' · '+num(n)+'회</option>').join('')}</select>
+ <small>‘${k}’ 사용 횟수 · 전체 ${num(v)}회 중 비율</small>
+ ${list.map(([id,n])=>`<div class="member" style="--pct:${100*n/top}%"><span>${list.findIndex(r=>r[1]===n)+1}</span><b>${d.people[id].name}</b><strong>${num(n)}회</strong><small>${(100*n/v).toFixed(1)}%</small></div>`).join('')}
+ <small>한 번 이상 쓴 사람만 표시해요. 횟수가 같으면 공동 순위예요.</small>`
+ $('#detail').innerHTML=`<div class="row"><b>${k}</b><strong>${num(v)}회</strong></div><button class="winner" onclick="openRanks()">${leaders.length>1?"공동 ":""}1위　${winner} · ${num(top)}회　›</button><div id="trend"></div><small>${Object.keys(data).map(y=>{let n=data[y].words.find(w=>w[0]===k);return y.slice(2)+'년 '+(n?num(n[1]):'—')}).join(' · ')}</small>`
  bars($('#trend'),m,i=>i+1+'월','회')
+}
+function openRanks(){
+ $('#wordRanks').showModal()
+ $('#wordRanks').scrollTop=0
 }
 function cloud(){
  let c=$('#cloud');if(!c)return
@@ -56,7 +68,7 @@ function render(){
  $('#tag').textContent=year===2027?'새해 첫날':year+'년'
  if(!d){$('#view').innerHTML=`<div id="archive" class="plot"><div class="row"><h2>${year}년 워드클라우드</h2><button class="plain" onclick="original()">원본 보기 ↗</button></div><img src="${year}.webp" alt="${year}년 워드클라우드" onclick="original()"><small>이 해는 대화 파일 없이 옛 그림만 남아 있어요.</small></div>`;return}
  let cards=[['주고받은 톡',num(d.total)+'건','대화한 날 '+d.days+'일','M5 20Q-3 3 14 3T15 23L4 27Z M9 12h2m3 0h2m3 0h2'],['가장 시끄러운 날',d.best[0].slice(5).replace('-','.') ,'하루에 '+num(d.best[1])+'건','M4 6h22v20H4Z M9 3v6m12-6v6M4 12h22M10 18h4'],['폭풍 채팅',d.peak[1]+'건 / 분',d.peak[0]+'의 1분간','M18 2L4 17h9l-1 11 14-17h-9Z'],['ㅋㅋ가 담긴 톡',num(d.laugh)+'건',d.longest?'최장 기록은 ㅋ '+d.longest+'개 연속':'아직 웃음 대기 중','M28 15a13 13 0 1 1-26 0 13 13 0 1 1 26 0M8 12l3-2 1 3m6 0 1-3 3 2M9 17q6 10 12 0Z']]
- $('#view').innerHTML=`<div class="layout"><section class="panel"><div class="row"><h2>워드클라우드</h2><div class="tools">${year<2026?'<button onclick="original()">옛 그림 ↗</button>':''}<button onclick="seed++;cloud()">↻ 섞기</button></div></div><div id="cloud"></div><div class="row"><small>단어를 눌러 보세요</small><strong id="focus" aria-live="polite"></strong></div></section>
+ $('#view').innerHTML=`<div class="layout"><section class="panel"><div class="row"><h2>워드클라우드</h2><div class="tools">${year<2026?'<button onclick="original()">옛 그림 ↗</button>':''}<button onclick="seed++;cloud()">↻ 섞기</button></div></div><div id="cloud"></div><div class="row"><button id="champ" onclick="openRanks()"></button></div><div class="row"><small>단어를 눌러 보세요</small><strong id="focus" aria-live="polite"></strong></div></section>
  <aside><div class="row"><h2>올해의 단어 TOP 5</h2><span style="color:#f66a3e;font-size:23px">★</span></div><div>${d.words.slice(0,5).map(([k,v],i)=>`<button class="rank" onclick="selectWord(${i})"><i>0${i+1}</i><b>${k}</b><span>${num(v)}회</span></button>`).join('')}</div><div id="detail"></div></aside></div>
  <div class="stats">${cards.map(([title,n,s,p])=>`<article><svg viewBox="0 0 30 30"><path d="${p}" stroke="#1c332b" fill="${title==='폭풍 채팅'?'#ff865f':'none'}" stroke-width="2.2" stroke-linejoin="round"/></svg>${title}<strong>${n}</strong><small>${s}</small></article>`).join('')}</div>
  <section class="plot"><div class="row"><h2>언제 제일 떠들었을까?</h2><div class="tools">${['hours','week','months'].map((t,i)=>`<button data-mode="${t}" onclick="activity('${t}')">${['시간별','요일별','월별'][i]}</button>`).join('')}</div></div><div id="chart"></div></section>`
